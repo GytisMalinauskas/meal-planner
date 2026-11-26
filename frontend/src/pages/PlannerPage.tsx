@@ -6,6 +6,7 @@ import {
   deleteEntry,
   fetchColumns,
   fetchEntries,
+  reorderColumns,
   updateColumn,
   updateEntry,
 } from "../api/mealPlans";
@@ -135,6 +136,11 @@ export default function PlannerPage() {
   const handleDeleteColumn = async (id: number) => {
     await deleteColumn(id);
     await loadAll();
+  };
+
+  const handleReorderColumns = async (columnIds: number[]) => {
+    const updated = await reorderColumns(columnIds);
+    setColumns(updated);
   };
 
   const todayIso = toIsoDate(new Date());
@@ -310,6 +316,7 @@ export default function PlannerPage() {
           onCreate={handleCreateColumn}
           onUpdate={handleUpdateColumn}
           onDelete={handleDeleteColumn}
+          onReorder={handleReorderColumns}
         />
       )}
 

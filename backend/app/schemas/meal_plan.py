@@ -27,6 +27,12 @@ class PlannerColumnRead(PlannerColumnBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PlannerColumnReorder(BaseModel):
+    """Ordered list of column IDs to persist drag-and-drop order."""
+
+    column_ids: list[int] = Field(..., min_length=1)
+
+
 class MealPlanEntryCreate(BaseModel):
     """Payload to add a meal to a calendar cell (recipe or custom text)."""
 

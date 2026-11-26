@@ -14,8 +14,8 @@ from app.schemas.meal_plan import (
 )
 
 DEFAULT_COLUMNS = [
-    ("Me", 1, 0),
-    ("Girlfriend", 1, 1),
+    ("Person 1", 1, 0),
+    ("Person 2", 1, 1),
     ("Together", 2, 2),
 ]
 
@@ -73,6 +73,16 @@ def update_column(
 def delete_column(db: Session, column: PlannerColumn) -> None:
     db.delete(column)
     db.commit()
+
+
+def reorder_columns(db: Session, column_ids: list[int]) -> list[PlannerColumn]:
+    """Update sort_order for all columns matching the given ID order."""
+    columns_by_id = {col.id: col for col in db.scalars(select(PlannerColumn)).all()}
+    for index, col_id in enumerate(column_ids):
+        if col_id in columns_by_id:
+            columns_by_id[col_id].sort_order = index
+    db.commit()
+    return list_columns(db)
 
 
 def _to_entry_read(entry: MealPlanEntry) -> MealPlanEntryRead:

@@ -44,6 +44,15 @@ export async function deleteColumn(id: number): Promise<void> {
   if (!response.ok) throw new Error(`API error: ${response.status}`);
 }
 
+export async function reorderColumns(columnIds: number[]): Promise<PlannerColumn[]> {
+  const response = await fetch("/api/planner/columns/reorder", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ column_ids: columnIds }),
+  });
+  return handleResponse<PlannerColumn[]>(response);
+}
+
 export async function fetchEntries(
   startDate: string,
   endDate: string

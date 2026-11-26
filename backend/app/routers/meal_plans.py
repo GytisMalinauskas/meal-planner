@@ -10,6 +10,7 @@ from app.schemas.meal_plan import (
     MealPlanEntryUpdate,
     PlannerColumnCreate,
     PlannerColumnRead,
+    PlannerColumnReorder,
     PlannerColumnUpdate,
 )
 from app.services import meal_plans as planner_service
@@ -30,6 +31,14 @@ def create_column(
 ) -> PlannerColumnRead:
     """Add a new planner column."""
     return planner_service.create_column(db, payload)
+
+
+@router.put("/columns/reorder", response_model=list[PlannerColumnRead])
+def reorder_columns(
+    payload: PlannerColumnReorder, db: Session = Depends(get_db)
+) -> list[PlannerColumnRead]:
+    """Persist a new display order for planner columns."""
+    return planner_service.reorder_columns(db, payload.column_ids)
 
 
 @router.put("/columns/{column_id}", response_model=PlannerColumnRead)

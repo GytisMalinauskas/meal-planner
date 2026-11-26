@@ -39,8 +39,16 @@ def test_default_columns_and_column_crud(client: TestClient) -> None:
     cols_res = client.get("/api/planner/columns")
     assert cols_res.status_code == 200
     cols = cols_res.json()
-    assert [c["name"] for c in cols] == ["Me", "Girlfriend", "Together"]
+    assert [c["name"] for c in cols] == ["Person 1", "Person 2", "Together"]
     assert [c["default_servings"] for c in cols] == [1, 1, 2]
+
+    # Reorder columns (move Together first)
+    reordered = client.put(
+        "/api/planner/columns/reorder",
+        json={"column_ids": [cols[2]["id"], cols[0]["id"], cols[1]["id"]]},
+    )
+    assert reordered.status_code == 200
+    assert [c["name"] for c in reordered.json()] == ["Together", "Person 1", "Person 2"]
 
     create_res = client.post(
         "/api/planner/columns",
