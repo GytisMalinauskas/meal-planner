@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchHealth } from "./api/client";
 import PlaceholderPage from "./pages/PlaceholderPage";
+import PlannerPage from "./pages/PlannerPage";
 import RecipesPage from "./pages/RecipesPage";
 
 type ApiStatus = "checking" | "connected" | "offline";
@@ -8,7 +9,7 @@ type Tab = "recipes" | "planner" | "shopping";
 
 export default function App() {
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
-  const [activeTab, setActiveTab] = useState<Tab>("recipes");
+  const [activeTab, setActiveTab] = useState<Tab>("planner");
 
   useEffect(() => {
     fetchHealth()
@@ -72,13 +73,7 @@ export default function App() {
 
       <main className="mx-auto max-w-5xl px-4 py-8">
         {activeTab === "recipes" && <RecipesPage />}
-        {activeTab === "planner" && (
-          <PlaceholderPage
-            sliceLabel="Coming Next — Slice 2"
-            title="Weekly Meal Calendar"
-            description="Customizable columns (e.g., Me, Girlfriend, Together) to plan meals for each day and adjust by hand."
-          />
-        )}
+        {activeTab === "planner" && <PlannerPage />}
         {activeTab === "shopping" && (
           <PlaceholderPage
             sliceLabel="Coming Next — Slice 3"
