@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   clearEntries,
   createColumn,
@@ -94,7 +94,11 @@ const SLOT_BADGE_STYLE: Record<string, string> = {
   dessert: "bg-blushed_brick-800 text-blushed_brick-100",
 };
 
-export default function PlannerPage() {
+interface PlannerPageProps {
+  menuButton?: ReactNode;
+}
+
+export default function PlannerPage({ menuButton }: PlannerPageProps) {
   const [weekStart, setWeekStart] = useState<Date>(() => getMonday(new Date()));
   const [columns, setColumns] = useState<PlannerColumn[]>([]);
   const [entries, setEntries] = useState<MealPlanEntry[]>([]);
@@ -120,6 +124,8 @@ export default function PlannerPage() {
   >(null);
   const [dragOverCell, setDragOverCell] = useState<string | null>(null);
   const lastAutoWeekRef = useRef<string | null>(null);
+  const todayRowRef = useRef<HTMLTableRowElement | null>(null);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
   const [defaultSlotMode, setDefaultSlotMode] = useState<DefaultSlotMode>(() => {
     const saved = window.localStorage.getItem("planner_default_slot_mode");
     return saved === "together" || saved === "separate" || saved === "unset"
@@ -192,6 +198,15 @@ export default function PlannerPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (todayRowRef.current) {
+      todayRowRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
+    } else if (tableScrollRef.current) {
+      tableScrollRef.current.scrollTop = 0;
+    }
+  }, [loading, startIso]);
 
   const entriesByCell = useMemo(() => {
     const map = new Map<string, MealPlanEntry[]>();
@@ -460,16 +475,19 @@ export default function PlannerPage() {
     <div className="space-y-4">
       <div className="flex gap-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-bold text-hunter_green-200">Weekly Meal Calendar</h2>
-            <p className="text-sm text-hunter_green-400">
-              {weekDays[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
-              {weekDays[6].toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </p>
+          <div className="flex items-center gap-3">
+            {menuButton}
+            <div>
+              <h2 className="text-2xl font-bold text-hunter_green-200">Weekly Meal Calendar</h2>
+              <p className="text-sm text-hunter_green-400">
+                {weekDays[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
+                {weekDays[6].toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -548,7 +566,10 @@ export default function PlannerPage() {
         <div className="space-y-3">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
             <div className="min-w-0 flex-1">
-              <div className="h-[calc(100vh-215px)] overflow-auto rounded-xl border border-vanilla_cream-400 bg-vanilla_cream-800 shadow-sm">
+              <div
+                ref={tableScrollRef}
+                className="h-[calc(100vh-145px)] overflow-auto rounded-xl border border-vanilla_cream-400 bg-vanilla_cream-800 shadow-sm"
+              >
               <table
                 className="w-full table-fixed border-collapse text-left"
                 style={{ minWidth: `${128 + columns.length * 180}px` }}
@@ -579,7 +600,8 @@ export default function PlannerPage() {
                 return (
                   <tr
                     key={iso}
-                    style={{ height: "calc((100vh - 260px) / 7)" }}
+                    ref={isToday ? todayRowRef : undefined}
+                    style={{ height: "calc((100vh - 190px) / 7)" }}
                     className={
                       isToday
                         ? "bg-yellow_green-800/45"

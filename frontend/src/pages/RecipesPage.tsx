@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   bulkCreateRecipes,
   bulkDeleteRecipes,
@@ -14,7 +14,11 @@ import RecipeFormModal from "../components/RecipeFormModal";
 import Toast from "../components/Toast";
 import type { Recipe, RecipeBulkPayload, RecipePayload } from "../types/recipe";
 
-export default function RecipesPage() {
+interface RecipesPageProps {
+  menuButton?: ReactNode;
+}
+
+export default function RecipesPage({ menuButton }: RecipesPageProps) {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -125,11 +129,14 @@ export default function RecipesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-hunter_green-200">Recipes</h2>
-          <p className="text-sm text-hunter_green-400">
-            Save full recipes or quick titles—ingredients and details are optional.
-          </p>
+        <div className="flex items-center gap-3">
+          {menuButton}
+          <div>
+            <h2 className="text-2xl font-bold text-hunter_green-200">Recipes</h2>
+            <p className="text-sm text-hunter_green-400">
+              Save full recipes or quick titles—ingredients and details are optional.
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

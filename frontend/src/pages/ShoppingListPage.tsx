@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   addManualItem,
   clearCheckedItems,
@@ -32,7 +32,11 @@ function addDays(d: Date, days: number): Date {
   return copy;
 }
 
-export default function ShoppingListPage() {
+interface ShoppingListPageProps {
+  menuButton?: ReactNode;
+}
+
+export default function ShoppingListPage({ menuButton }: ShoppingListPageProps) {
   const [weekStart, setWeekStart] = useState<Date>(() => getMonday(new Date()));
   const [items, setItems] = useState<ShoppingListItem[]>([]);
   const [skippedMeals, setSkippedMeals] = useState<SkippedMealNote[]>([]);
@@ -133,18 +137,21 @@ export default function ShoppingListPage() {
   const checkedCount = items.filter((i) => i.checked).length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="w-full space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-hunter_green-200">Shopping List</h2>
-          <p className="text-sm text-hunter_green-400">
-            {weekStart.toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
-            {addDays(weekStart, 6).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </p>
+        <div className="flex items-center gap-3">
+          {menuButton}
+          <div>
+            <h2 className="text-2xl font-bold text-hunter_green-200">Shopping List</h2>
+            <p className="text-sm text-hunter_green-400">
+              {weekStart.toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
+              {addDays(weekStart, 6).toLocaleDateString(undefined, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
