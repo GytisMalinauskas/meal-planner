@@ -12,6 +12,7 @@ import RecipeDetailModal from "../components/RecipeDetailModal";
 import RecipeFormModal from "../components/RecipeFormModal";
 import Toast from "../components/Toast";
 import type { Recipe, RecipeBulkPayload, RecipePayload } from "../types/recipe";
+import { getTagBadgeClass } from "../utils/tagColors";
 
 interface RecipesPageProps {
   menuButton?: ReactNode;
@@ -147,7 +148,7 @@ export default function RecipesPage({ menuButton }: RecipesPageProps) {
               setEditingRecipe(null);
               setFormOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-hunter_green px-3.5 py-2 text-xs font-semibold text-vanilla_cream-900 shadow-sm transition hover:bg-hunter_green-400"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-vanilla_cream-400 bg-white px-3.5 py-2 text-xs font-semibold text-hunter_green-200 shadow-sm transition hover:bg-vanilla_cream"
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75">
               <path d="M8 3v10M3 8h10" strokeLinecap="round" />
@@ -167,7 +168,7 @@ export default function RecipesPage({ menuButton }: RecipesPageProps) {
             className="min-w-[200px] flex-1 rounded-lg border border-vanilla_cream-400 bg-vanilla_cream-900 px-3 py-2 text-sm focus:border-hunter_green focus:outline-none"
           />
 
-          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-vanilla_cream-400 bg-vanilla_cream-900 px-3 py-2 text-xs font-semibold text-hunter_green-200">
+          <label className="flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-vanilla_cream-400 bg-white px-3 text-xs font-semibold text-hunter_green-200 shadow-sm transition hover:bg-vanilla_cream">
             <input
               type="checkbox"
               disabled={recipes.length === 0}
@@ -281,41 +282,14 @@ export default function RecipesPage({ menuButton }: RecipesPageProps) {
                     <h3 className="text-sm font-bold leading-snug text-hunter_green-200">
                       {recipe.title}
                     </h3>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingRecipe(recipe);
-                          setFormOpen(true);
-                        }}
-                        title="Edit recipe"
-                        aria-label={`Edit ${recipe.title}`}
-                        className="rounded p-0.5 text-hunter_green-400 transition hover:bg-vanilla_cream hover:text-hunter_green"
-                      >
-                        <svg
-                          className="h-3.5 w-3.5"
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                        >
-                          <path
-                            d="M11.5 2.5a1.5 1.5 0 0 1 2.12 2.12L5.5 12.74l-3 .76.76-3 8.24-8z"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelectId(recipe.id)}
-                        onClick={(e) => e.stopPropagation()}
-                        title="Select recipe"
-                        className="h-4 w-4 accent-hunter_green"
-                      />
-                    </div>
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelectId(recipe.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      title="Select recipe"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-hunter_green"
+                    />
                   </div>
                   <p className="mt-1 text-[11px] text-hunter_green-400">
                     {recipe.base_servings} serv
@@ -326,13 +300,15 @@ export default function RecipesPage({ menuButton }: RecipesPageProps) {
                         }`
                       : ""}
                   </p>
+                </div>
 
-                  {recipe.tags.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1">
+                <div className="mt-2 flex items-end justify-between gap-2">
+                  {recipe.tags.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
                       {recipe.tags.slice(0, 3).map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-yellow_green-800 px-1.5 py-0.5 text-[10px] font-medium text-yellow_green-100"
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${getTagBadgeClass(tag)}`}
                         >
                           {tag}
                         </span>
@@ -343,7 +319,34 @@ export default function RecipesPage({ menuButton }: RecipesPageProps) {
                         </span>
                       )}
                     </div>
+                  ) : (
+                    <span />
                   )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingRecipe(recipe);
+                      setFormOpen(true);
+                    }}
+                    title="Edit recipe"
+                    aria-label={`Edit ${recipe.title}`}
+                    className="shrink-0 rounded p-0.5 text-hunter_green-400 transition hover:bg-vanilla_cream hover:text-hunter_green"
+                  >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      <path
+                        d="M11.5 2.5a1.5 1.5 0 0 1 2.12 2.12L5.5 12.74l-3 .76.76-3 8.24-8z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
                 </div>
               </div>
             );

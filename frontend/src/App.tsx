@@ -72,7 +72,7 @@ export default function App() {
                     }}
                     className={`rounded-lg px-3.5 py-2.5 text-left text-sm font-semibold transition ${
                       activeTab === tab.id
-                        ? "border-l-4 border-l-hunter_green bg-vanilla_cream text-hunter_green-200"
+                        ? "border border-vanilla_cream-400 bg-vanilla_cream-800 text-hunter_green-200 shadow-sm"
                         : "text-hunter_green-300 hover:bg-vanilla_cream-900"
                     }`}
                   >
