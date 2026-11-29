@@ -50,3 +50,21 @@ export async function deleteRecipe(id: number): Promise<void> {
     throw new Error(`API error: ${response.status}`);
   }
 }
+
+export async function bulkDeleteRecipes(ids: number[]): Promise<{ deleted: number }> {
+  const response = await fetch("/api/recipes/bulk-delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+  return handleResponse<{ deleted: number }>(response);
+}
+
+export async function bulkTagRecipes(ids: number[], tags: string[]): Promise<Recipe[]> {
+  const response = await fetch("/api/recipes/bulk-tag", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, tags }),
+  });
+  return handleResponse<Recipe[]>(response);
+}
