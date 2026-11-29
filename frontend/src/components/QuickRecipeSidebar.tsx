@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlannerColumn } from "../types/mealPlan";
 import type { Recipe } from "../types/recipe";
 
@@ -62,6 +62,8 @@ export default function QuickRecipeSidebar({
   const [customText, setCustomText] = useState("");
   const [quickLabels, setQuickLabels] = useState<string[]>(loadQuickLabels);
   const [busy, setBusy] = useState(false);
+  const [saveTooltip, setSaveTooltip] = useState<{ right: number; top: number } | null>(null);
+  const tooltipTimerRef = useRef<number | null>(null);
 
   // Sync sidebar filter when user clicks + Breakfast / + Lunch / + Dinner / + Other in a cell.
   useEffect(() => {
@@ -141,20 +143,42 @@ export default function QuickRecipeSidebar({
           <span className="text-[11px] font-semibold uppercase tracking-wide text-hunter_green-300">
             Quick Labels
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              const trimmed = customText.trim();
-              if (trimmed && !quickLabels.includes(trimmed)) {
-                saveQuickLabels([...quickLabels, trimmed]);
+          <span
+            onMouseEnter={(e) => {
+              if (tooltipTimerRef.current !== null) {
+                window.clearTimeout(tooltipTimerRef.current);
               }
+              const rect = e.currentTarget.getBoundingClientRect();
+              tooltipTimerRef.current = window.setTimeout(() => {
+                tooltipTimerRef.current = null;
+                setSaveTooltip({
+                  right: Math.max(8, window.innerWidth - rect.right),
+                  top: rect.bottom + 2,
+                });
+              }, 350);
             }}
-            disabled={!customText.trim()}
-            title="Type a custom meal below, then click to save it as a reusable label"
-            className="text-[11px] font-semibold text-hunter_green hover:underline disabled:opacity-40"
+            onMouseLeave={() => {
+              if (tooltipTimerRef.current !== null) {
+                window.clearTimeout(tooltipTimerRef.current);
+                tooltipTimerRef.current = null;
+              }
+              setSaveTooltip(null);
+            }}
           >
-            + Save typed
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                const trimmed = customText.trim();
+                if (trimmed && !quickLabels.includes(trimmed)) {
+                  saveQuickLabels([...quickLabels, trimmed]);
+                }
+              }}
+              disabled={!customText.trim()}
+              className="text-[11px] font-semibold text-hunter_green hover:underline disabled:opacity-40"
+            >
+              + Save typed
+            </button>
+          </span>
         </div>
 
         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -296,6 +320,15 @@ export default function QuickRecipeSidebar({
           ))
         )}
       </div>
+
+      {saveTooltip && (
+        <div
+          style={{ right: saveTooltip.right, top: saveTooltip.top }}
+          className="pointer-events-none fixed z-50 whitespace-nowrap rounded-md border border-vanilla_cream-400 bg-vanilla_cream-900 px-2 py-0.5 text-[11px] font-semibold text-hunter_green-200 shadow-md"
+        >
+          Save typed meal as label
+        </div>
+      )}
     </aside>
   );
 }

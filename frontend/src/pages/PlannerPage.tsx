@@ -14,13 +14,15 @@ import {
   updateColumn,
   updateEntry,
 } from "../api/mealPlans";
-import { fetchRecipes } from "../api/recipes";
+import { deleteRecipe, fetchRecipes, updateRecipe } from "../api/recipes";
 import ColumnManagerModal, { type DefaultSlotMode } from "../components/ColumnManagerModal";
 import MealEntryModal from "../components/MealEntryModal";
 import QuickRecipeSidebar, {
   type PickerCategory,
   type QuickTarget,
 } from "../components/QuickRecipeSidebar";
+import RecipeDetailModal from "../components/RecipeDetailModal";
+import RecipeFormModal from "../components/RecipeFormModal";
 import Toast from "../components/Toast";
 import {
   MEAL_SLOTS,
@@ -31,7 +33,7 @@ import {
   type SlotMode,
   type SlotPlanMode,
 } from "../types/mealPlan";
-import type { Recipe } from "../types/recipe";
+import type { Recipe, RecipePayload } from "../types/recipe";
 
 function toIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -134,6 +136,24 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
   });
 
   const [manageColsOpen, setManageColsOpen] = useState(false);
+  const [viewingRecipe, setViewingRecipe] = useState<Recipe | null>(null);
+  const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
+  const [hoveredCard, setHoveredCard] = useState<{
+    entry: MealPlanEntry;
+    col: PlannerColumn;
+    left: number;
+    top?: number;
+    bottom?: number;
+  } | null>(null);
+  const [hoveredTooltip, setHoveredTooltip] = useState<{
+    text: string;
+    left: number;
+    top?: number;
+    bottom?: number;
+  } | null>(null);
+  const hoverOpenTimerRef = useRef<number | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const tooltipTimerRef = useRef<number | null>(null);
   const [modalTarget, setModalTarget] = useState<{
     date: string;
     columnId: number;
@@ -206,7 +226,104 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
     } else if (tableScrollRef.current) {
       tableScrollRef.current.scrollTop = 0;
     }
-  }, [loading, startIso]);
+  }, [loading, startIso, editMode]);
+
+  const recipesById = useMemo(
+    () => new Map(recipes.map((r) => [r.id, r])),
+    [recipes]
+  );
+
+  const openHoverCard = (
+    entry: MealPlanEntry,
+    col: PlannerColumn,
+    el: HTMLElement
+  ) => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+    if (hoverOpenTimerRef.current !== null) {
+      window.clearTimeout(hoverOpenTimerRef.current);
+    }
+    setHoveredCard((prev) => (prev && prev.entry.id === entry.id ? prev : null));
+    const rect = el.getBoundingClientRect();
+    const popoverWidth = 256;
+    const left = Math.min(rect.left, window.innerWidth - popoverWidth - 16);
+    const openAbove = rect.bottom + 220 > window.innerHeight;
+    hoverOpenTimerRef.current = window.setTimeout(() => {
+      hoverOpenTimerRef.current = null;
+      setHoveredCard({
+        entry,
+        col,
+        left: Math.max(12, left),
+        ...(openAbove
+          ? { bottom: window.innerHeight - rect.top + 4 }
+          : { top: rect.bottom + 4 }),
+      });
+    }, 350);
+  };
+
+  const keepHoverCardOpen = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  const scheduleCloseHoverCard = () => {
+    if (hoverOpenTimerRef.current !== null) {
+      window.clearTimeout(hoverOpenTimerRef.current);
+      hoverOpenTimerRef.current = null;
+    }
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+    }
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      setHoveredCard(null);
+    }, 75);
+  };
+
+  const showShortTooltip = (
+    text: string,
+    el: HTMLElement,
+    placement: "top" | "bottom" = "bottom"
+  ) => {
+    if (tooltipTimerRef.current !== null) {
+      window.clearTimeout(tooltipTimerRef.current);
+    }
+    const rect = el.getBoundingClientRect();
+    tooltipTimerRef.current = window.setTimeout(() => {
+      tooltipTimerRef.current = null;
+      setHoveredTooltip({
+        text,
+        left: rect.left + rect.width / 2,
+        ...(placement === "top"
+          ? { bottom: window.innerHeight - rect.top + 4 }
+          : { top: rect.bottom + 1 }),
+      });
+    }, 350);
+  };
+
+  const hideShortTooltip = () => {
+    if (tooltipTimerRef.current !== null) {
+      window.clearTimeout(tooltipTimerRef.current);
+      tooltipTimerRef.current = null;
+    }
+    setHoveredTooltip(null);
+  };
+
+  const handleSaveModalRecipe = async (payload: RecipePayload, existingId?: number) => {
+    if (existingId != null) {
+      await updateRecipe(existingId, payload);
+      await loadAll();
+    }
+  };
+
+  const handleDeleteModalRecipe = async (id: number) => {
+    await deleteRecipe(id);
+    setViewingRecipe(null);
+    await loadAll();
+  };
 
   const entriesByCell = useMemo(() => {
     const map = new Map<string, MealPlanEntry[]>();
@@ -266,6 +383,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
   });
 
   const handleQuickDeleteEntry = async (entry: MealPlanEntry) => {
+    setHoveredCard(null);
     const backup = [toRestorePayload(entry)];
     await deleteEntry(entry.id);
     await loadAll();
@@ -278,6 +396,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
   };
 
   const handleClearRange = async (start: string, end: string, label: string) => {
+    setHoveredCard(null);
     const affected = entries.filter((e) => e.date >= start && e.date <= end);
     if (affected.length === 0) return;
     const backup = affected.map(toRestorePayload);
@@ -472,7 +591,11 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
   );
 
   return (
-    <div className="space-y-4">
+    <div
+      className={`mx-auto w-full space-y-4 transition-[max-width] duration-650 ease-in-out ${
+        editMode ? "max-w-7xl" : "max-w-5xl"
+      }`}
+    >
       <div className="flex gap-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -503,11 +626,11 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
               }
               className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${
                 editMode
-                  ? "border-hunter_green bg-hunter_green text-vanilla_cream-900"
+                  ? "border-vanilla_cream-400 bg-white text-hunter_green-200 shadow-sm hover:bg-vanilla_cream"
                   : "border-vanilla_cream-400 bg-vanilla_cream-800 text-hunter_green-200 hover:bg-vanilla_cream"
               }`}
             >
-              {editMode ? "Done Editing" : "Edit Plan"}
+              {editMode ? "✓ Finish" : "Edit Plan"}
             </button>
             {editMode && lastUndo && (
               <button
@@ -528,13 +651,15 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                 Clear Week
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setManageColsOpen(true)}
-              className="rounded-lg bg-sage_green px-3.5 py-1.5 text-xs font-semibold text-vanilla_cream-900 hover:bg-sage_green-400"
-            >
-              Manage Columns ({columns.length})
-            </button>
+            {editMode && (
+              <button
+                type="button"
+                onClick={() => setManageColsOpen(true)}
+                className="rounded-lg bg-sage_green px-3.5 py-1.5 text-xs font-semibold text-vanilla_cream-900 hover:bg-sage_green-400"
+              >
+                Manage Columns ({columns.length})
+              </button>
+            )}
           </div>
         </div>
         {editMode && <div className="hidden lg:block lg:w-72 lg:shrink-0" />}
@@ -572,7 +697,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
               >
               <table
                 className="w-full table-fixed border-collapse text-left"
-                style={{ minWidth: `${128 + columns.length * 180}px` }}
+                style={{ minWidth: `${128 + columns.length * 190}px` }}
               >
               <thead className="sticky top-0 z-10 bg-hunter_green">
                 <tr className="border-b border-vanilla_cream-400 bg-hunter_green text-vanilla_cream-900">
@@ -631,31 +756,68 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                         {editMode && entries.some((e) => e.date === iso) && (
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              hideShortTooltip();
                               void handleClearRange(
                                 iso,
                                 iso,
                                 day.toLocaleDateString(undefined, { weekday: "short" })
+                              );
+                            }}
+                            onMouseEnter={(e) =>
+                              showShortTooltip(
+                                "Clear all meals for this day",
+                                e.currentTarget,
+                                "top"
                               )
                             }
-                            title="Clear all meals for this day"
-                            className="text-[10px] font-semibold text-blushed_brick hover:underline"
+                            onMouseLeave={hideShortTooltip}
+                            aria-label="Clear all meals for this day"
+                            className="flex items-center justify-center rounded p-1 text-blushed_brick-400 transition hover:bg-blushed_brick-900 hover:text-blushed_brick"
                           >
-                            Clear
+                            <svg
+                              className="h-3.5 w-3.5"
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M2.5 4h11" />
+                              <path d="M6 4V2.75A.75.75 0 0 1 6.75 2h2.5a.75.75 0 0 1 .75.75V4" />
+                              <path d="M4 4l.75 9a1 1 0 0 0 1 .92h4.5a1 1 0 0 0 1-.92L12 4" />
+                              <path d="M6.75 6.75v4.5M9.25 6.75v4.5" />
+                            </svg>
                           </button>
                         )}
                       </div>
                       {editMode && columns.length > 1 && (
-                        <div className="mt-1 flex flex-wrap gap-1">
+                        <div className="mt-1.5 grid grid-cols-3 gap-1">
                           {(["breakfast", "lunch", "dinner"] as const).map((slot) => {
                             const mode = effectiveModeBySlot.get(`${iso}__${slot}`);
+                            const initial = slot[0].toUpperCase();
+                            const modeChar =
+                              mode === "together" ? "T" : mode === "separate" ? "S" : "";
                             return (
                               <button
                                 key={slot}
                                 type="button"
                                 onClick={() => void handleToggleSlotMode(iso, slot)}
-                                title={`Click to switch ${slot} between Together and Separate`}
-                                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold capitalize transition ${
+                                onMouseEnter={(e) =>
+                                  showShortTooltip(
+                                    `${slot.charAt(0).toUpperCase() + slot.slice(1)} · ${
+                                      mode === "together"
+                                        ? "Together"
+                                        : mode === "separate"
+                                          ? "Separate"
+                                          : "Unset"
+                                    }`,
+                                    e.currentTarget
+                                  )
+                                }
+                                onMouseLeave={hideShortTooltip}
+                                className={`rounded px-1 py-0.5 text-center text-[10px] font-semibold transition ${
                                   mode === "together"
                                     ? "bg-hunter_green text-vanilla_cream-900"
                                     : mode === "separate"
@@ -663,8 +825,8 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                                       : "border border-vanilla_cream-400 bg-vanilla_cream-900 text-hunter_green-300 hover:bg-vanilla_cream"
                                 }`}
                               >
-                                {slot}
-                                {mode ? (mode === "together" ? " · T" : " · S") : ""}
+                                {initial}
+                                {modeChar ? `·${modeChar}` : ""}
                               </button>
                             );
                           })}
@@ -712,17 +874,36 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                               const isEntryInactive =
                                 (slotMode === "together" && !col.is_together) ||
                                 (slotMode === "separate" && col.is_together);
+                              if (!editMode && isEntryInactive) {
+                                return null;
+                              }
                               const badgeClass =
                                 SLOT_BADGE_STYLE[entry.meal_slot] ??
                                 "bg-vanilla_cream text-hunter_green-200";
                               return (
-                                <div key={entry.id} className="group relative">
+                                <div
+                                  key={entry.id}
+                                  onMouseEnter={(e) => {
+                                    if (!draggedItem) {
+                                      openHoverCard(entry, col, e.currentTarget);
+                                    }
+                                  }}
+                                  onMouseLeave={scheduleCloseHoverCard}
+                                  className={`flex items-stretch overflow-hidden rounded border border-vanilla_cream-400 bg-vanilla_cream-900 transition ${
+                                    isEntryInactive
+                                      ? editMode
+                                        ? "opacity-40 hover:opacity-75"
+                                        : "pointer-events-none select-none opacity-35"
+                                      : "hover:border-sage_green"
+                                  }`}
+                                >
                                   <button
                                     type="button"
                                     disabled={isEntryInactive && !editMode}
                                     draggable={editMode}
                                     onDragStart={(e) => {
                                       if (!editMode) return;
+                                      setHoveredCard(null);
                                       e.dataTransfer.setData("text/plain", String(entry.id));
                                       e.dataTransfer.effectAllowed = "move";
                                       setDraggedItem({ kind: "move", entry });
@@ -748,14 +929,10 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                                           ? `${entry.meal_slot}: ${label} — ${entry.custom_meal_name}`
                                           : `${entry.meal_slot}: ${label}`
                                     }
-                                    className={`flex w-full items-center justify-between gap-2 rounded border border-vanilla_cream-400 bg-vanilla_cream-900 px-2 py-1 text-left transition ${
-                                      isEntryInactive
-                                        ? editMode
-                                          ? "cursor-grab opacity-40 hover:opacity-75 active:cursor-grabbing"
-                                          : "pointer-events-none select-none opacity-35"
-                                        : editMode
-                                          ? "cursor-grab pr-6 hover:border-sage_green active:cursor-grabbing"
-                                          : "hover:border-sage_green"
+                                    className={`flex min-w-0 flex-1 items-center justify-between gap-2 py-1 pl-2 text-left ${
+                                      editMode
+                                        ? "cursor-grab pr-1.5 active:cursor-grabbing"
+                                        : "pr-2"
                                     }`}
                                   >
                                     <span className="truncate text-xs font-medium text-hunter_green-100">
@@ -782,9 +959,18 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                                         void handleQuickDeleteEntry(entry);
                                       }}
                                       title="Remove meal"
-                                      className="absolute right-1 top-1/2 -translate-y-1/2 rounded px-1 text-xs font-bold text-gray-400 transition hover:bg-blushed_brick-900 hover:text-blushed_brick"
+                                      aria-label={`Remove ${label}`}
+                                      className="flex shrink-0 items-center justify-center px-2 text-gray-400 transition hover:bg-blushed_brick-900 hover:text-blushed_brick"
                                     >
-                                      ×
+                                      <svg
+                                        className="h-3.5 w-3.5"
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                      >
+                                        <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+                                      </svg>
                                     </button>
                                   )}
                                 </div>
@@ -812,15 +998,15 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                                             : { date: iso, column: col, slot }
                                         )
                                       }
-                                      className={`rounded border px-1.5 py-0.5 text-[10px] font-medium capitalize transition ${
+                                      className={`rounded-md px-2 py-0.5 text-[10px] font-medium capitalize transition ${
                                         slotDisabled
-                                          ? "pointer-events-none border-vanilla_cream-400 text-hunter_green-400 opacity-30"
+                                          ? "pointer-events-none bg-vanilla_cream/40 text-hunter_green-400 opacity-30"
                                           : isSelectedSlot
-                                            ? "border-hunter_green bg-hunter_green text-vanilla_cream-900"
-                                            : "border-dashed border-vanilla_cream-400 text-hunter_green-300 hover:border-sage_green hover:bg-vanilla_cream"
+                                            ? "bg-hunter_green text-vanilla_cream-900 shadow-sm"
+                                            : "bg-vanilla_cream/80 text-hunter_green-300 hover:bg-vanilla_cream-400/60 hover:text-hunter_green-100"
                                       }`}
                                     >
-                                      + {slot}
+                                      {slot}
                                     </button>
                                   );
                                 })}
@@ -833,14 +1019,13 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                                         : { date: iso, column: col, slot: "other" }
                                     )
                                   }
-                                  title="Pick other or custom meal in Quick Recipe Picker"
-                                  className={`rounded border px-1.5 py-0.5 text-[10px] font-medium transition ${
+                                  className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${
                                     isTargetCell && quickTarget?.slot === "other"
-                                      ? "border-hunter_green bg-hunter_green text-vanilla_cream-900"
-                                      : "border-dashed border-vanilla_cream-400 text-hunter_green-400 hover:border-sage_green hover:bg-vanilla_cream"
+                                      ? "bg-hunter_green text-vanilla_cream-900 shadow-sm"
+                                      : "bg-vanilla_cream/80 text-hunter_green-400 hover:bg-vanilla_cream-400/60 hover:text-hunter_green-100"
                                   }`}
                                 >
-                                  + Other
+                                  Other
                                 </button>
                               </div>
                             )}
@@ -912,6 +1097,113 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
           onDelete={handleDeleteEntry}
         />
       )}
+
+      {viewingRecipe && (
+        <RecipeDetailModal
+          recipe={viewingRecipe}
+          onClose={() => setViewingRecipe(null)}
+          onEdit={(r) => {
+            setViewingRecipe(null);
+            setEditingRecipe(r);
+          }}
+          onDelete={handleDeleteModalRecipe}
+        />
+      )}
+
+      {editingRecipe && (
+        <RecipeFormModal
+          initial={editingRecipe}
+          onClose={() => setEditingRecipe(null)}
+          onSave={handleSaveModalRecipe}
+        />
+      )}
+
+      {hoveredTooltip && (
+        <div
+          style={{
+            left: hoveredTooltip.left,
+            top: hoveredTooltip.top,
+            bottom: hoveredTooltip.bottom,
+            transform: "translateX(-50%)",
+          }}
+          className="pointer-events-none fixed z-50 whitespace-nowrap rounded-md border border-vanilla_cream-400 bg-vanilla_cream-900 px-2 py-0.5 text-[11px] font-semibold text-hunter_green-200 shadow-md"
+        >
+          {hoveredTooltip.text}
+        </div>
+      )}
+
+      {hoveredCard && !draggedItem && (() => {
+        const { entry, col, left, top, bottom } = hoveredCard;
+        const label = entry.recipe_title ?? entry.custom_meal_name ?? "Meal";
+        const linkedRecipe =
+          entry.recipe_id != null ? recipesById.get(entry.recipe_id) : undefined;
+        const badgeClass =
+          SLOT_BADGE_STYLE[entry.meal_slot] ?? "bg-vanilla_cream text-hunter_green-200";
+        return (
+          <div
+            onMouseEnter={keepHoverCardOpen}
+            onMouseLeave={scheduleCloseHoverCard}
+            style={{ left, top, bottom }}
+            className="fixed z-50 w-64 rounded-lg border border-vanilla_cream-400 bg-white p-3 text-left shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-bold text-hunter_green-200">{label}</p>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${badgeClass}`}
+              >
+                {entry.meal_slot}
+              </span>
+            </div>
+
+            <p className="mt-1 text-[11px] text-hunter_green-400">
+              {entry.servings_override ?? col.default_servings}{" "}
+              {(entry.servings_override ?? col.default_servings) === 1 ? "person" : "people"}
+              {linkedRecipe?.prep_minutes ? ` · ${linkedRecipe.prep_minutes} min` : ""}
+              {entry.leftover_flag ? " · Leftover" : ""}
+            </p>
+
+            {linkedRecipe ? (
+              <>
+                {linkedRecipe.ingredients.length > 0 ? (
+                  <ul className="mt-2 space-y-0.5 border-t border-vanilla_cream-400 pt-2 text-[11px] text-hunter_green-200">
+                    {linkedRecipe.ingredients.slice(0, 4).map((ing) => (
+                      <li key={ing.id} className="truncate">
+                        • {ing.quantity != null ? `${ing.quantity} ` : ""}
+                        {ing.unit ? `${ing.unit} ` : ""}
+                        {ing.name}
+                      </li>
+                    ))}
+                    {linkedRecipe.ingredients.length > 4 && (
+                      <li className="text-[10px] italic text-hunter_green-400">
+                        +{linkedRecipe.ingredients.length - 4} more...
+                      </li>
+                    )}
+                  </ul>
+                ) : (
+                  <p className="mt-2 border-t border-vanilla_cream-400 pt-2 text-[11px] italic text-hunter_green-400">
+                    No ingredients listed
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHoveredCard(null);
+                    setViewingRecipe(linkedRecipe);
+                  }}
+                  className="mt-2.5 w-full rounded bg-vanilla_cream px-2 py-1 text-center text-[11px] font-semibold text-hunter_green hover:bg-vanilla_cream-400"
+                >
+                  View Full Recipe →
+                </button>
+              </>
+            ) : (
+              <p className="mt-1.5 text-[11px] italic text-hunter_green-400">
+                Custom meal (no linked recipe)
+              </p>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }
