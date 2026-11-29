@@ -574,16 +574,16 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                 className="w-full table-fixed border-collapse text-left"
                 style={{ minWidth: `${128 + columns.length * 180}px` }}
               >
-            <thead className="sticky top-0 z-10">
-              <tr className="border-b border-vanilla_cream-400 bg-hunter_green text-vanilla_cream-900">
-                <th className="w-32 px-2.5 py-2.5 text-xs font-semibold uppercase tracking-wide">
-                  Day
-                </th>
-                {columns.map((col) => (
-                  <th
-                    key={col.id}
-                    className="border-l border-hunter_green-400 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide"
-                  >
+              <thead className="sticky top-0 z-10 bg-hunter_green">
+                <tr className="border-b border-vanilla_cream-400 bg-hunter_green text-vanilla_cream-900">
+                  <th className="w-32 bg-hunter_green px-2.5 py-2.5 text-xs font-semibold uppercase tracking-wide">
+                    Day
+                  </th>
+                  {columns.map((col) => (
+                    <th
+                      key={col.id}
+                      className="border-l border-hunter_green-400 bg-hunter_green px-3 py-2.5 text-xs font-semibold uppercase tracking-wide"
+                    >
                     <span>{col.name}</span>
                     <span className="ml-1.5 rounded bg-hunter_green-400 px-1.5 py-0.5 text-[10px] font-normal">
                       {col.default_servings}p
@@ -612,7 +612,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                   >
                     <td
                       className={`px-2.5 py-1.5 align-top ${
-                        isToday ? "border-l-4 border-l-hunter_green" : ""
+                        isToday ? "shadow-[inset_4px_0_0_0_#386641]" : ""
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
