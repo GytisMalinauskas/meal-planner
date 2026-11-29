@@ -8,10 +8,14 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function fetchRecipes(search?: string, tag?: string): Promise<Recipe[]> {
+export async function fetchRecipes(search?: string, tags?: string[]): Promise<Recipe[]> {
   const params = new URLSearchParams();
   if (search?.trim()) params.set("search", search.trim());
-  if (tag?.trim()) params.set("tag", tag.trim());
+  if (tags && tags.length > 0) {
+    tags.forEach((t) => {
+      if (t.trim()) params.append("tags", t.trim());
+    });
+  }
   const query = params.toString();
   const response = await fetch(`/api/recipes${query ? `?${query}` : ""}`);
   return handleResponse<Recipe[]>(response);

@@ -18,11 +18,12 @@ router = APIRouter(prefix="/api/recipes", tags=["recipes"])
 @router.get("", response_model=list[RecipeRead])
 def list_recipes(
     search: str | None = Query(default=None, description="Filter by recipe title"),
-    tag: str | None = Query(default=None, description="Filter by tag/flag"),
+    tag: str | None = Query(default=None, description="Filter by a single tag"),
+    tags: list[str] | None = Query(default=None, description="Filter by multiple tags (AND)"),
     db: Session = Depends(get_db),
 ) -> list[RecipeRead]:
-    """List all recipes with optional title search and tag filter."""
-    return recipe_service.list_recipes(db, search=search, tag=tag)
+    """List all recipes with optional title search and tag filter(s)."""
+    return recipe_service.list_recipes(db, search=search, tag=tag, tags=tags)
 
 
 @router.get("/{recipe_id}", response_model=RecipeRead)

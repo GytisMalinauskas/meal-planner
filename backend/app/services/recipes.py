@@ -29,16 +29,22 @@ def _build_ingredients(items: list[IngredientCreate]) -> list[RecipeIngredient]:
 
 
 def list_recipes(
-    db: Session, search: str | None = None, tag: str | None = None
+    db: Session,
+    search: str | None = None,
+    tag: str | None = None,
+    tags: list[str] | None = None,
 ) -> list[Recipe]:
-    """Return all recipes, optionally filtered by title search or tag."""
+    """Return all recipes, optionally filtered by title search or all given tags."""
     stmt = select(Recipe).options(selectinload(Recipe.ingredients)).order_by(Recipe.id.desc())
     if search:
         stmt = stmt.where(Recipe.title.ilike(f"%{search.strip()}%"))
     recipes = list(db.scalars(stmt).all())
-    if tag:
-        target = tag.strip().lower()
-        recipes = [r for r in recipes if target in (r.tags or [])]
+
+    required_tags = _normalize_tags([*(tags or []), *([tag] if tag else [])])
+    if required_tags:
+        recipes = [
+            r for r in recipes if all(t in (r.tags or []) for t in required_tags)
+        ]
     return recipes
 
 

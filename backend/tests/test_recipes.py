@@ -83,6 +83,10 @@ def test_bulk_create_and_filter_recipes(client: TestClient) -> None:
     assert dessert_res.status_code == 200
     assert len(dessert_res.json()) == 2
 
+    multi_tag_res = client.get("/api/recipes", params=[("tags", "dessert"), ("tags", "sweet")])
+    assert multi_tag_res.status_code == 200
+    assert len(multi_tag_res.json()) == 2
+
     search_res = client.get("/api/recipes", params={"search": "stew"})
     assert search_res.status_code == 200
     assert [r["title"] for r in search_res.json()] == ["Beef Stew"]

@@ -104,22 +104,13 @@ export default function RecipeDetailModal({
           >
             Delete
           </button>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-vanilla_cream-400 px-4 py-2 text-sm font-medium text-hunter_green-300 hover:bg-vanilla_cream"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={() => onEdit(recipe)}
-              className="rounded-lg bg-hunter_green px-4 py-2 text-sm font-semibold text-vanilla_cream-900 hover:bg-hunter_green-400"
-            >
-              Edit Recipe
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onEdit(recipe)}
+            className="rounded-lg bg-hunter_green px-4 py-2 text-sm font-semibold text-vanilla_cream-900 hover:bg-hunter_green-400"
+          >
+            Edit
+          </button>
         </div>
       </div>
     </div>
