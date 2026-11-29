@@ -21,6 +21,7 @@ Custom meal planning app designed for personal use build with X and Y. Will need
 		- Leftovers toggle/switch (option to include or exclude leftover planning, and track multi-day meals).
 		- Recipe extraction from links (URL -> structured recipe).
 		- Google OAuth login (sign in with Google accounts for 2-user household syncing).
+		- Solo-user mode (optional single-column view without Together/Separate toggles for someone planning meals just for themselves).
 	3. **Core Data (Entities)**
 		- `User / Household` (shared access for 2 people)
 		- `PlannerColumn` (id, name e.g. `Me` / `Girlfriend` / `Together`, default_servings, sort_order)
