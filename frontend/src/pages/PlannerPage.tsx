@@ -15,7 +15,9 @@ import {
   updateEntry,
 } from "../api/mealPlans";
 import { deleteRecipe, fetchRecipes, updateRecipe } from "../api/recipes";
+import AiPlanModal from "../components/AiPlanModal";
 import ColumnManagerModal, { type DefaultSlotMode } from "../components/ColumnManagerModal";
+import type { AiPlanSuggestionItem } from "../types/aiPlanner";
 import MealEntryModal from "../components/MealEntryModal";
 import QuickRecipeSidebar, {
   type PickerCategory,
@@ -102,6 +104,7 @@ interface PlannerPageProps {
 
 export default function PlannerPage({ menuButton }: PlannerPageProps) {
   const [weekStart, setWeekStart] = useState<Date>(() => getMonday(new Date()));
+  const [displayWeekStart, setDisplayWeekStart] = useState<Date>(() => getMonday(new Date()));
   const [columns, setColumns] = useState<PlannerColumn[]>([]);
   const [entries, setEntries] = useState<MealPlanEntry[]>([]);
   const [slotModes, setSlotModes] = useState<SlotPlanMode[]>([]);
@@ -139,6 +142,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
   });
 
   const [manageColsOpen, setManageColsOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
   const [viewingRecipe, setViewingRecipe] = useState<Recipe | null>(null);
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
   const [hoveredCard, setHoveredCard] = useState<{
@@ -168,6 +172,11 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
     [weekStart]
   );
 
+  const displayWeekDays = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => addDays(displayWeekStart, i)),
+    [displayWeekStart]
+  );
+
   const startIso = toIsoDate(weekDays[0]);
   const endIso = toIsoDate(weekDays[6]);
 
@@ -184,6 +193,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
       setEntries(entriesData);
       setSlotModes(modesData);
       setRecipes(recipesData);
+      setDisplayWeekStart(weekStart);
 
       if (lastAutoWeekRef.current === null) {
         lastAutoWeekRef.current = startIso;
@@ -349,7 +359,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
     const colIsTogether = new Map(columns.map((c) => [c.id, c.is_together]));
 
     if (defaultSlotMode !== "unset") {
-      for (const day of weekDays) {
+      for (const day of displayWeekDays) {
         const iso = toIsoDate(day);
         for (const slot of MEAL_SLOTS) {
           map.set(`${iso}__${slot}`, defaultSlotMode);
@@ -365,7 +375,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
       map.set(`${m.date}__${m.meal_slot}`, m.mode);
     }
     return map;
-  }, [weekDays, defaultSlotMode, slotModes, entries, columns]);
+  }, [displayWeekDays, defaultSlotMode, slotModes, entries, columns]);
 
   const handleChangeDefaultSlotMode = (mode: DefaultSlotMode) => {
     setDefaultSlotMode(mode);
@@ -565,6 +575,26 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
     setColumns(updated);
   };
 
+  const handleApplyAiSuggestions = async (items: AiPlanSuggestionItem[]) => {
+    await Promise.all(
+      items.map((item) =>
+        createEntry({
+          date: item.date,
+          meal_slot: item.meal_slot,
+          column_id: item.column_id,
+          recipe_id: item.recipe_id,
+          custom_meal_name: item.custom_meal_name,
+          servings_override: null,
+          leftover_flag: item.leftover_flag,
+        })
+      )
+    );
+    await loadAll();
+    setNotice({
+      message: `Applied ${items.length} AI meal ${items.length === 1 ? "suggestion" : "suggestions"}`,
+    });
+  };
+
   const todayIso = toIsoDate(new Date());
 
   const weekNavControls = (
@@ -611,8 +641,8 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
             <div>
               <h2 className="text-2xl font-bold text-hunter_green-200">Weekly Meal Calendar</h2>
               <p className="text-sm text-hunter_green-400">
-                {weekDays[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
-                {weekDays[6].toLocaleDateString(undefined, {
+                {displayWeekDays[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
+                {displayWeekDays[6].toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",
                   year: "numeric",
@@ -622,6 +652,13 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAiModalOpen(true)}
+              className="rounded-lg border border-vanilla_cream-400 bg-white px-3.5 py-1.5 text-xs font-semibold text-hunter_green-200 shadow-sm transition hover:bg-vanilla_cream"
+            >
+              ✨ AI Plan
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -727,7 +764,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-vanilla_cream-400">
-              {weekDays.map((day) => {
+              {displayWeekDays.map((day) => {
                 const iso = toIsoDate(day);
                 const isToday = iso === todayIso;
                 const isPast = iso < todayIso;
@@ -1124,6 +1161,16 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
           initial={editingRecipe}
           onClose={() => setEditingRecipe(null)}
           onSave={handleSaveModalRecipe}
+        />
+      )}
+
+      {aiModalOpen && (
+        <AiPlanModal
+          startIso={startIso}
+          endIso={endIso}
+          defaultSlotMode={defaultSlotMode}
+          onClose={() => setAiModalOpen(false)}
+          onApply={handleApplyAiSuggestions}
         />
       )}
 
