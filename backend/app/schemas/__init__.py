@@ -15,6 +15,15 @@ from app.schemas.recipe import (
     RecipeUpdate,
 )
 
+from app.schemas.shopping_list import (
+    ShoppingListGenerateRequest,
+    ShoppingListItemCreate,
+    ShoppingListItemRead,
+    ShoppingListItemUpdate,
+    ShoppingListResponse,
+    SkippedMealNote,
+)
+
 __all__ = [
     "IngredientCreate",
     "IngredientRead",
@@ -28,4 +37,10 @@ __all__ = [
     "RecipeCreate",
     "RecipeRead",
     "RecipeUpdate",
+    "ShoppingListGenerateRequest",
+    "ShoppingListItemCreate",
+    "ShoppingListItemRead",
+    "ShoppingListItemUpdate",
+    "ShoppingListResponse",
+    "SkippedMealNote",
 ]

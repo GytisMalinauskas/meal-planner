@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { fetchHealth } from "./api/client";
-import PlaceholderPage from "./pages/PlaceholderPage";
 import PlannerPage from "./pages/PlannerPage";
 import RecipesPage from "./pages/RecipesPage";
+import ShoppingListPage from "./pages/ShoppingListPage";
 
 type ApiStatus = "checking" | "connected" | "offline";
 type Tab = "recipes" | "planner" | "shopping";
@@ -74,13 +74,7 @@ export default function App() {
       <main className="mx-auto flex w-full flex-1 flex-col px-6 py-4">
         {activeTab === "recipes" && <RecipesPage />}
         {activeTab === "planner" && <PlannerPage />}
-        {activeTab === "shopping" && (
-          <PlaceholderPage
-            sliceLabel="Coming Next — Slice 3"
-            title="Shopping List"
-            description="Auto-generated shopping list from your weekly plan, scaled by servings and flagging meals without ingredients."
-          />
-        )}
+        {activeTab === "shopping" && <ShoppingListPage />}
       </main>
     </div>
   );

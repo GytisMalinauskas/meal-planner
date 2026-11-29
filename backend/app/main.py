@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import app.models  # noqa: F401 - ensures ORM models are registered on Base before create_all
 from app.config import settings
 from app.database import Base, SessionLocal, engine
-from app.routers import meal_plans, recipes
+from app.routers import meal_plans, recipes, shopping_list
 from app.services.meal_plans import ensure_default_columns
 
 
@@ -31,6 +31,7 @@ app.add_middleware(
 
 app.include_router(recipes.router)
 app.include_router(meal_plans.router)
+app.include_router(shopping_list.router)
 
 
 @app.get("/api/health")
