@@ -20,12 +20,17 @@ export async function fetchShoppingList(weekStart: string): Promise<ShoppingList
 
 export async function generateShoppingList(
   startDate: string,
-  endDate: string
+  endDate: string,
+  includePastDays = false
 ): Promise<ShoppingListResponse> {
   const response = await fetch("/api/shopping-list/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ start_date: startDate, end_date: endDate }),
+    body: JSON.stringify({
+      start_date: startDate,
+      end_date: endDate,
+      include_past_days: includePastDays,
+    }),
   });
   return handleResponse<ShoppingListResponse>(response);
 }

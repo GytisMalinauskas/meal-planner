@@ -38,6 +38,7 @@ export default function ShoppingListPage() {
   const [skippedMeals, setSkippedMeals] = useState<SkippedMealNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [includePastDays, setIncludePastDays] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -47,6 +48,8 @@ export default function ShoppingListPage() {
 
   const startIso = useMemo(() => toIsoDate(weekStart), [weekStart]);
   const endIso = useMemo(() => toIsoDate(addDays(weekStart, 6)), [weekStart]);
+  const todayIso = toIsoDate(new Date());
+  const isEntireWeekPast = endIso < todayIso;
 
   const loadList = useCallback(async () => {
     setError(null);
@@ -69,7 +72,7 @@ export default function ShoppingListPage() {
     setGenerating(true);
     setError(null);
     try {
-      const data = await generateShoppingList(startIso, endIso);
+      const data = await generateShoppingList(startIso, endIso, includePastDays);
       setItems(data.items);
       setSkippedMeals(data.skipped_meals);
       setNotice(
@@ -169,9 +172,24 @@ export default function ShoppingListPage() {
             </button>
           </div>
 
+          <label className="flex items-center gap-1.5 text-xs font-medium text-hunter_green-200">
+            <input
+              type="checkbox"
+              checked={includePastDays}
+              onChange={(e) => setIncludePastDays(e.target.checked)}
+              className="h-3.5 w-3.5 accent-hunter_green"
+            />
+            Include past days
+          </label>
+
           <button
             type="button"
-            disabled={generating}
+            disabled={generating || (isEntireWeekPast && !includePastDays)}
+            title={
+              isEntireWeekPast && !includePastDays
+                ? "Check 'Include past days' to generate a past week"
+                : undefined
+            }
             onClick={() => void handleGenerate()}
             className="rounded-lg bg-hunter_green px-4 py-2 text-xs font-semibold text-vanilla_cream-900 hover:bg-hunter_green-400 disabled:opacity-50"
           >
@@ -273,6 +291,11 @@ export default function ShoppingListPage() {
                     {item.is_manual && (
                       <span className="rounded-full bg-vanilla_cream px-2 py-0.5 text-[10px] font-medium text-hunter_green-300">
                         manual
+                      </span>
+                    )}
+                    {item.has_past_days && (
+                      <span className="rounded-full bg-blushed_brick-900 px-2 py-0.5 text-[10px] font-medium text-blushed_brick-200">
+                        includes past
                       </span>
                     )}
                   </label>

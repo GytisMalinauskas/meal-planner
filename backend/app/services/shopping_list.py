@@ -16,7 +16,7 @@ from app.schemas.shopping_list import (
 def _resolve_active_entries(
     db: Session, start_date: dt_date, end_date: dt_date
 ) -> list[MealPlanEntry]:
-    """Return only active entries in [start_date, end_date], respecting Together/Separate modes."""
+    """Return all active entries in [start_date, end_date], respecting Together/Separate modes."""
     entries = list(
         db.scalars(
             select(MealPlanEntry)
@@ -69,17 +69,35 @@ def get_shopping_list(db: Session, week_start: dt_date) -> ShoppingListResponse:
 
 
 def generate_shopping_list(
-    db: Session, start_date: dt_date, end_date: dt_date
+    db: Session,
+    start_date: dt_date,
+    end_date: dt_date,
+    include_past_days: bool = False,
 ) -> ShoppingListResponse:
     """Aggregate & scale ingredients from active meals in [start_date, end_date]."""
     active_entries = _resolve_active_entries(db, start_date, end_date)
+    today = dt_date.today()
 
-    # Key: (lowercase name, lowercase unit) -> [display_name, total_qty_or_none, display_unit]
+    # Key: (lowercase name, lowercase unit) -> [display_name, total_qty_or_none, display_unit, has_past_days]
     aggregated: dict[tuple[str, str], list] = {}
     skipped: list[dict] = []
 
     for entry in active_entries:
         meal_name = entry.recipe.title if entry.recipe else (entry.custom_meal_name or "Meal")
+        is_past = entry.date < today
+
+        if is_past and not include_past_days:
+            skipped.append(
+                {
+                    "date": entry.date.isoformat(),
+                    "meal_slot": entry.meal_slot,
+                    "column_name": entry.column.name,
+                    "meal_name": meal_name,
+                    "reason": "Past day",
+                }
+            )
+            continue
+
         if entry.recipe is None:
             skipped.append(
                 {
@@ -115,13 +133,15 @@ def generate_shopping_list(
             scaled_qty = ing.quantity * scale if ing.quantity is not None else None
 
             if key not in aggregated:
-                aggregated[key] = [name_clean, scaled_qty, unit_clean]
+                aggregated[key] = [name_clean, scaled_qty, unit_clean, is_past]
             else:
                 existing_qty = aggregated[key][1]
                 if existing_qty is not None and scaled_qty is not None:
                     aggregated[key][1] = existing_qty + scaled_qty
                 elif existing_qty is None:
                     aggregated[key][1] = scaled_qty
+                if is_past:
+                    aggregated[key][3] = True
 
     # Clear previous auto-generated items for this week (keep manual items).
     old_generated = list(
@@ -135,7 +155,7 @@ def generate_shopping_list(
     for row in old_generated:
         db.delete(row)
 
-    for _, (name, total_qty, unit) in sorted(aggregated.items(), key=lambda x: x[0]):
+    for _, (name, total_qty, unit, has_past) in sorted(aggregated.items(), key=lambda x: x[0]):
         rounded_qty = round(total_qty, 2) if total_qty is not None else None
         db.add(
             ShoppingListItem(
@@ -145,6 +165,7 @@ def generate_shopping_list(
                 unit=unit,
                 checked=False,
                 is_manual=False,
+                has_past_days=has_past,
             )
         )
 

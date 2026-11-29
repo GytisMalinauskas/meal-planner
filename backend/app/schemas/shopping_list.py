@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class ShoppingListGenerateRequest(BaseModel):
     start_date: dt_date
     end_date: dt_date
+    include_past_days: bool = False
 
 
 class ShoppingListItemCreate(BaseModel):
@@ -27,6 +28,7 @@ class ShoppingListItemRead(BaseModel):
     unit: str | None
     checked: bool
     is_manual: bool
+    has_past_days: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

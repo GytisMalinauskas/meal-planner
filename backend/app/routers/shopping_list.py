@@ -32,7 +32,12 @@ def generate_shopping_list(
     db: Session = Depends(get_db),
 ) -> ShoppingListResponse:
     """Generate/refresh shopping list items from active planned meals in the week."""
-    return shopping_service.generate_shopping_list(db, payload.start_date, payload.end_date)
+    return shopping_service.generate_shopping_list(
+        db,
+        payload.start_date,
+        payload.end_date,
+        include_past_days=payload.include_past_days,
+    )
 
 
 @router.post("/items", response_model=ShoppingListItemRead, status_code=status.HTTP_201_CREATED)

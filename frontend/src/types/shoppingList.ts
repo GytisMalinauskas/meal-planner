@@ -6,6 +6,7 @@ export interface ShoppingListItem {
   unit: string | null;
   checked: boolean;
   is_manual: boolean;
+  has_past_days: boolean;
 }
 
 export interface SkippedMealNote {

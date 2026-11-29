@@ -18,6 +18,7 @@ class ShoppingListItem(Base):
     unit: Mapped[str | None] = mapped_column(String(50), nullable=True)
     checked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_manual: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    has_past_days: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
 class ShoppingListWeek(Base):
