@@ -14,3 +14,10 @@
 ## Verification
 - Backend tests: `cd backend && uv run pytest`
 - Frontend typecheck & build: `cd frontend && npm run build`
+
+## Communication Style
+- Always respond in Lithuanian with short, simple, structured answers.
+- Use multiple-choice questions (`ask_question`) when clarifying requirements.
+- Do not include intros or outros in responses.
+- Only mention reloading `localhost` or restarting a server when a reload or restart is actually necessary.
+- When asked for commit messages, group changes logically and output all `git add` / `git commit` commands in one single list.
