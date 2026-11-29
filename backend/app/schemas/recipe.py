@@ -56,6 +56,19 @@ class RecipeBulkCreate(BaseModel):
     base_servings: int = Field(default=2, ge=1)
 
 
+class RecipeBulkDelete(BaseModel):
+    """Payload to delete multiple recipes by ID."""
+
+    ids: list[int] = Field(..., min_length=1)
+
+
+class RecipeBulkTag(BaseModel):
+    """Payload to add tags to multiple recipes at once."""
+
+    ids: list[int] = Field(..., min_length=1)
+    tags: list[str] = Field(..., min_length=1)
+
+
 class RecipeRead(RecipeBase):
     """Recipe returned by the API, including its database ID and ingredients."""
 

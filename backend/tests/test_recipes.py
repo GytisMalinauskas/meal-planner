@@ -120,3 +120,23 @@ def test_update_and_delete_recipe(client: TestClient) -> None:
     del_res = client.delete(f"/api/recipes/{recipe_id}")
     assert del_res.status_code == 204
     assert client.get(f"/api/recipes/{recipe_id}").status_code == 404
+
+
+def test_bulk_tag_and_bulk_delete_recipes(client: TestClient) -> None:
+    created = client.post(
+        "/api/recipes/bulk",
+        json={"titles": ["Recipe A", "Recipe B", "Recipe C"]},
+    ).json()
+    ids = [r["id"] for r in created]
+
+    tag_res = client.post(
+        "/api/recipes/bulk-tag",
+        json={"ids": ids[:2], "tags": ["Quick", "Dinner"]},
+    )
+    assert tag_res.status_code == 200
+    assert all("quick" in r["tags"] and "dinner" in r["tags"] for r in tag_res.json())
+
+    del_res = client.post("/api/recipes/bulk-delete", json={"ids": ids[:2]})
+    assert del_res.status_code == 200
+    assert del_res.json() == {"deleted": 2}
+    assert len(client.get("/api/recipes").json()) == 1

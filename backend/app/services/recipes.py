@@ -116,3 +116,25 @@ def delete_recipe(db: Session, recipe: Recipe) -> None:
     """Delete a recipe and its ingredients."""
     db.delete(recipe)
     db.commit()
+
+
+def bulk_delete_recipes(db: Session, ids: list[int]) -> int:
+    """Delete multiple recipes by ID and return how many were deleted."""
+    recipes = list(db.scalars(select(Recipe).where(Recipe.id.in_(ids))).all())
+    for recipe in recipes:
+        db.delete(recipe)
+    db.commit()
+    return len(recipes)
+
+
+def bulk_add_tags(db: Session, ids: list[int], tags: list[str]) -> list[Recipe]:
+    """Add normalized tags to multiple recipes at once."""
+    new_tags = _normalize_tags(tags)
+    stmt = select(Recipe).options(selectinload(Recipe.ingredients)).where(Recipe.id.in_(ids))
+    recipes = list(db.scalars(stmt).all())
+    for recipe in recipes:
+        recipe.tags = _normalize_tags([*(recipe.tags or []), *new_tags])
+    db.commit()
+    for recipe in recipes:
+        db.refresh(recipe)
+    return recipes

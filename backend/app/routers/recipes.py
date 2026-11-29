@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas.recipe import (
     RecipeBulkCreate,
+    RecipeBulkDelete,
+    RecipeBulkTag,
     RecipeCreate,
     RecipeRead,
     RecipeUpdate,
@@ -70,3 +72,20 @@ def delete_recipe(recipe_id: int, db: Session = Depends(get_db)) -> None:
     if not recipe:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recipe not found")
     recipe_service.delete_recipe(db, recipe)
+
+
+@router.post("/bulk-delete")
+def bulk_delete_recipes(
+    payload: RecipeBulkDelete, db: Session = Depends(get_db)
+) -> dict[str, int]:
+    """Delete multiple recipes at once."""
+    deleted = recipe_service.bulk_delete_recipes(db, payload.ids)
+    return {"deleted": deleted}
+
+
+@router.post("/bulk-tag", response_model=list[RecipeRead])
+def bulk_tag_recipes(
+    payload: RecipeBulkTag, db: Session = Depends(get_db)
+) -> list[RecipeRead]:
+    """Add tags to multiple recipes at once."""
+    return recipe_service.bulk_add_tags(db, payload.ids, payload.tags)
