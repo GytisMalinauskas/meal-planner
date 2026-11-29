@@ -1,4 +1,5 @@
 from datetime import date as dt_date
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -9,6 +10,7 @@ class PlannerColumnBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=80)
     default_servings: int = Field(default=1, ge=1)
     sort_order: int = Field(default=0)
+    is_together: bool = False
 
 
 class PlannerColumnCreate(PlannerColumnBase):
@@ -19,6 +21,7 @@ class PlannerColumnUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     default_servings: int | None = Field(default=None, ge=1)
     sort_order: int | None = None
+    is_together: bool | None = None
 
 
 class PlannerColumnRead(PlannerColumnBase):
@@ -31,6 +34,28 @@ class PlannerColumnReorder(BaseModel):
     """Ordered list of column IDs to persist drag-and-drop order."""
 
     column_ids: list[int] = Field(..., min_length=1)
+
+
+class SlotPlanModeUpdate(BaseModel):
+    """Payload to set whether a (date, meal_slot) is 'together' or 'separate'."""
+
+    mode: Literal["together", "separate"]
+
+
+class SlotPlanModeRead(BaseModel):
+    date: dt_date
+    meal_slot: str
+    mode: Literal["together", "separate"]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MealPlanClearRequest(BaseModel):
+    """Payload to clear meal plan entries in a date range."""
+
+    start_date: dt_date
+    end_date: dt_date
+    column_id: int | None = None
 
 
 class MealPlanEntryCreate(BaseModel):

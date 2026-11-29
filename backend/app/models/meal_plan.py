@@ -7,7 +7,7 @@ from app.database import Base
 
 
 class PlannerColumn(Base):
-    """Customizable planner column (e.g., Me, Girlfriend, Together)."""
+    """Customizable planner column (e.g., Person 1, Person 2, Together)."""
 
     __tablename__ = "planner_columns"
 
@@ -15,11 +15,22 @@ class PlannerColumn(Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     default_servings: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_together: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     entries: Mapped[list["MealPlanEntry"]] = relationship(
         back_populates="column",
         cascade="all, delete-orphan",
     )
+
+
+class SlotPlanMode(Base):
+    """Tracks whether a specific (date, meal_slot) is planned as 'together' or 'separate'."""
+
+    __tablename__ = "slot_plan_modes"
+
+    date: Mapped[dt_date] = mapped_column(Date, primary_key=True)
+    meal_slot: Mapped[str] = mapped_column(String(30), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(20), nullable=False)
 
 
 class MealPlanEntry(Base):
