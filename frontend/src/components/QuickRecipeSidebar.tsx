@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlannerColumn } from "../types/mealPlan";
 import type { Recipe } from "../types/recipe";
+import { getTagBadgeClass } from "../utils/tagColors";
 
 export interface QuickTarget {
   date: string;
@@ -306,14 +307,19 @@ export default function QuickRecipeSidebar({
               <div className="text-xs font-semibold text-hunter_green-100">{recipe.title}</div>
               {recipe.tags.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {recipe.tags.map((tag) => (
+                  {recipe.tags.slice(0, 3).map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-yellow_green-800 px-1.5 py-0.5 text-[10px] font-medium text-yellow_green-100"
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${getTagBadgeClass(tag)}`}
                     >
                       {tag}
                     </span>
                   ))}
+                  {recipe.tags.length > 3 && (
+                    <span className="rounded-full bg-vanilla_cream px-1.5 py-0.5 text-[10px] font-medium text-hunter_green-300">
+                      +{recipe.tags.length - 3}
+                    </span>
+                  )}
                 </div>
               )}
             </button>

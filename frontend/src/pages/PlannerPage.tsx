@@ -90,8 +90,8 @@ const SLOT_ORDER: Record<string, number> = Object.fromEntries(
 const SLOT_BADGE_STYLE: Record<string, string> = {
   breakfast: "bg-yellow_green-800 text-yellow_green-100",
   lunch: "bg-sage_green-800 text-sage_green-100",
-  dinner: "bg-hunter_green text-vanilla_cream-900",
-  other: "bg-vanilla_cream-400 text-vanilla_cream-100",
+  dinner: "bg-hunter_green-800 text-hunter_green-100",
+  other: "bg-vanilla_cream text-hunter_green-200",
   snack: "bg-vanilla_cream-400 text-vanilla_cream-100",
   dessert: "bg-blushed_brick-800 text-blushed_brick-100",
 };
@@ -116,7 +116,10 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
     label: string;
     payloads: MealPlanEntryPayload[];
   } | null>(null);
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditMode] = useState<boolean>(
+    () => readSavedEditMode(toIsoDate(getMonday(new Date()))) ?? false
+  );
+  const [animateWidth, setAnimateWidth] = useState(false);
   const [quickTarget, setQuickTarget] = useState<QuickTarget | null>(null);
   const [draggedItem, setDraggedItem] = useState<
     | { kind: "recipe"; recipe: Recipe; category: PickerCategory }
@@ -565,7 +568,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
   const todayIso = toIsoDate(new Date());
 
   const weekNavControls = (
-    <div className="flex overflow-hidden rounded-lg border border-vanilla_cream-400 bg-vanilla_cream-800">
+    <div className="flex overflow-hidden rounded-lg border border-vanilla_cream-400 bg-white shadow-sm">
       <button
         type="button"
         onClick={() => setWeekStart((d) => addDays(d, -7))}
@@ -592,9 +595,14 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
 
   return (
     <div
-      className={`mx-auto w-full space-y-4 transition-[max-width] duration-650 ease-in-out ${
-        editMode ? "max-w-7xl" : "max-w-5xl"
-      }`}
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && e.propertyName === "max-width") {
+          setAnimateWidth(false);
+        }
+      }}
+      className={`mx-auto w-full space-y-4 ${
+        animateWidth ? "transition-[max-width] duration-650 ease-in-out " : ""
+      }${editMode ? "max-w-7xl" : "max-w-5xl"}`}
     >
       <div className="flex gap-4">
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
@@ -616,14 +624,15 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setAnimateWidth(true);
                 setEditMode((v) => {
                   const next = !v;
                   writeSavedEditMode(startIso, next);
                   if (!next) setQuickTarget(null);
                   return next;
-                })
-              }
+                });
+              }}
               className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${
                 editMode
                   ? "border-vanilla_cream-400 bg-white text-hunter_green-200 shadow-sm hover:bg-vanilla_cream"
@@ -821,7 +830,7 @@ export default function PlannerPage({ menuButton }: PlannerPageProps) {
                                   mode === "together"
                                     ? "bg-hunter_green text-vanilla_cream-900"
                                     : mode === "separate"
-                                      ? "bg-sage_green text-vanilla_cream-900"
+                                      ? "border border-sage_green-600 bg-sage_green-900 text-hunter_green-200"
                                       : "border border-vanilla_cream-400 bg-vanilla_cream-900 text-hunter_green-300 hover:bg-vanilla_cream"
                                 }`}
                               >
