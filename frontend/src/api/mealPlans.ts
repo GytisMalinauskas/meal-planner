@@ -3,6 +3,8 @@ import type {
   MealPlanEntryPayload,
   PlannerColumn,
   PlannerColumnPayload,
+  SlotMode,
+  SlotPlanMode,
 } from "../types/mealPlan";
 
 async function handleResponse<T>(response: Response): Promise<T> {
@@ -86,4 +88,57 @@ export async function updateEntry(
 export async function deleteEntry(id: number): Promise<void> {
   const response = await fetch(`/api/planner/entries/${id}`, { method: "DELETE" });
   if (!response.ok) throw new Error(`API error: ${response.status}`);
+}
+
+export async function clearEntries(
+  startDate: string,
+  endDate: string,
+  columnId?: number
+): Promise<{ deleted: number }> {
+  const response = await fetch("/api/planner/entries/clear", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      start_date: startDate,
+      end_date: endDate,
+      column_id: columnId ?? null,
+    }),
+  });
+  return handleResponse<{ deleted: number }>(response);
+}
+
+export async function restoreEntries(
+  payloads: MealPlanEntryPayload[]
+): Promise<MealPlanEntry[]> {
+  const response = await fetch("/api/planner/entries/restore", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payloads),
+  });
+  return handleResponse<MealPlanEntry[]>(response);
+}
+
+export async function fetchSlotModes(
+  startDate: string,
+  endDate: string
+): Promise<SlotPlanMode[]> {
+  const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
+  const response = await fetch(`/api/planner/slot-modes?${params.toString()}`);
+  return handleResponse<SlotPlanMode[]>(response);
+}
+
+export async function setSlotMode(
+  date: string,
+  mealSlot: string,
+  mode: SlotMode
+): Promise<SlotPlanMode> {
+  const response = await fetch(
+    `/api/planner/days/${date}/slots/${encodeURIComponent(mealSlot)}/mode`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode }),
+    }
+  );
+  return handleResponse<SlotPlanMode>(response);
 }

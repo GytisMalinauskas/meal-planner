@@ -24,9 +24,9 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-vanilla_cream-900 text-hunter_green-100">
-      <header className="bg-hunter_green text-vanilla_cream-900 shadow-sm">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+    <div className="flex min-h-screen flex-col bg-vanilla_cream-900 text-hunter_green-100">
+      <header className="sticky top-0 z-30 bg-hunter_green text-vanilla_cream-900 shadow-sm">
+        <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div>
             <h1 className="text-xl font-bold tracking-tight">Meal Planner</h1>
             <p className="text-xs text-hunter_green-900">
@@ -71,7 +71,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto flex w-full flex-1 flex-col px-6 py-4">
         {activeTab === "recipes" && <RecipesPage />}
         {activeTab === "planner" && <PlannerPage />}
         {activeTab === "shopping" && (
