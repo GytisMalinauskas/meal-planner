@@ -24,6 +24,7 @@ Custom meal planning app designed for personal use build with X and Y. Will need
 		- Solo-user mode (optional single-column view without Together/Separate toggles for someone planning meals just for themselves).
 		- Short display names (auto-generate a short, descriptive title for each recipe so meal cards fit cleanly inside the calendar table without truncation).
 		- Design system & shared UI components (extract reusable `Button`, `Tooltip`, `WeekNavigator`, `TagBadge`, and form inputs into `frontend/src/components/ui/` for consistent styling and easier maintenance).
+		- AI meal plan tuning & experimentation (refine prompts, model consistency, slot/column rules, and leftover handling so generated weekly plans are reliable across edge cases).
 	3. **Core Data (Entities)**
 		- `User / Household` (shared access for 2 people)
 		- `PlannerColumn` (id, name e.g. `Me` / `Girlfriend` / `Together`, default_servings, sort_order)
